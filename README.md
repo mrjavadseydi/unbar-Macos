@@ -9,10 +9,20 @@ inside ordinary DNS queries.
 > independent Mac client built on their work, not an official release. See
 > [Credits](#credits).
 
+## Download
+
+Get `Unbar-macos.zip` from the [latest release](https://github.com/mrjavadseydi/unbar-Macos/releases/latest),
+unzip it and move `Unbar.app` to Applications. It runs on macOS 14 and later, on
+Apple silicon and Intel. It is not notarized by Apple, so run this once before
+opening it:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/Unbar.app
+```
+
 ## Build and run
 
 You need Xcode, Go 1.26 or newer, and XcodeGen (`brew install go xcodegen`).
-The app runs on macOS 14 and later, on Apple silicon and Intel.
 
 ```bash
 make run     # debug build, then open it
@@ -24,8 +34,10 @@ make test    # Swift, core and tunnel tests, in parallel
 need an Apple Developer ID and notarization, or macOS will block it.
 
 GitHub Actions runs the same tests and build on every push to `main` and every
-pull request. Each run has the app attached as `Unbar-macos.zip`. It is not
-notarized, so after unzipping it run `xattr -dr com.apple.quarantine Unbar.app`.
+pull request, and attaches the app to the run.
+
+To publish a release, set `MARKETING_VERSION` in `project.yml`, commit, then push
+a matching tag, such as `git tag v0.1.0 && git push origin v0.1.0`.
 
 ## Use it
 
