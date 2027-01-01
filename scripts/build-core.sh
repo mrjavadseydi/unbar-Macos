@@ -2,7 +2,8 @@
 # Xcode build phase: compile the Go core for every $ARCHS into the app bundle.
 # Go's own build cache makes the no-change case well under a second.
 set -euo pipefail
-export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/local/go/bin:$PATH"
+# The caller's Go wins; the rest is for Xcode itself, whose PATH has no Homebrew.
+export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin:/usr/local/go/bin"
 command -v go >/dev/null || { echo "error: Go 1.26+ is required (brew install go)"; exit 1; }
 
 out="$TARGET_BUILD_DIR/$CONTENTS_FOLDER_PATH/Helpers/unbar-core"

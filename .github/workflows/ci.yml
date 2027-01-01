@@ -1,0 +1,61 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: Mac app
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.27'
+          cache-dependency-path: '**/go.sum'
+      - run: command -v xcodegen || brew install xcodegen
+      - name: Swift tests
+        run: make test-app
+      - name: Universal release build
+        run: make app
+      - name: Check signature and architectures
+        run: |
+          codesign --verify --deep --strict build/Unbar.app
+          for f in MacOS/Unbar Helpers/unbar-core; do
+            for arch in arm64 x86_64; do lipo "build/Unbar.app/Contents/$f" -verify_arch "$arch"; done
+          done
+      # ditto keeps the signature and executable bits, which a plain upload loses.
+      - run: ditto -c -k --keepParent build/Unbar.app build/Unbar-macos.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          path: build/Unbar-macos.zip
+          archive: false
+          if-no-files-found: error
+
+  go:
+    name: Go ${{ matrix.suite }}
+    runs-on: xcode-27
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [core, soar]
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.27'
+          cache-dependency-path: '**/go.sum'
+      - run: make test-${{ matrix.suite }}
