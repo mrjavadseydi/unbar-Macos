@@ -29,7 +29,8 @@ need an Apple Developer ID and notarization, or macOS will block it.
 
 **Use for the whole Mac** sets the system proxy while you are connected and puts
 your previous proxy settings back afterwards. With it off, point single apps at
-`127.0.0.1:1080` (SOCKS5) or `127.0.0.1:8080` (HTTP).
+`127.0.0.1:1080` (SOCKS5) or `127.0.0.1:8080` (HTTP). **Change Ports** on the Home
+page moves them, and reconnects if you are connected.
 
 ## What it does not do
 

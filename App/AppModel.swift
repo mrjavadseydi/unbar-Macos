@@ -147,6 +147,7 @@ nonisolated struct Sample: Identifiable, Equatable { let id: Date; let down, up:
             body.merge(["name": server.name, "socksPort": config.socksPort, "httpPort": config.httpPort, "auth": false,
                         "geoBypass": config.bypassIran, "scanOver": config.tcpMode ? "udptcp" : "udp"]) { $1 }
             if manual { try await core.post("/v1/failover", ["action": "reset", "serverId": server.id]) }
+            if let busyPort = LocalPort.problem(socks: config.socksPort, http: config.httpPort) { throw Problem(busyPort) }
             try Task.checkCancellation()
             // Not cancellable: an abandoned request could still open a tunnel
             // after the next transition's disconnect.
@@ -313,6 +314,16 @@ nonisolated struct Sample: Identifiable, Equatable { let id: Date; let down, up:
     }
 
     // MARK: Live settings
+
+    /// Saves new proxy ports and moves a running connection onto them.
+    /// Returns what is wrong with them, if anything.
+    func setPorts(socks: Int?, http: Int?) -> String? {
+        let own = Set([applied?.socksPort, applied?.httpPort].compactMap { $0 })
+        if let problem = LocalPort.problem(socks: socks, http: http, own: own) { return problem }
+        (config.socksPort, config.httpPort) = (socks!, http!)
+        if isOn && needsReconnect { connect(activeID) }
+        return nil
+    }
 
     func setBypassIran(_ on: Bool) {
         config.bypassIran = on

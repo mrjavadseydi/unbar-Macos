@@ -287,6 +287,40 @@ nonisolated enum ResolverList {
     }
 }
 
+// MARK: - Local ports
+
+nonisolated enum LocalPort {
+    /// Why these ports cannot be used, or nil if they can. `own` lists ports
+    /// Unbar itself is listening on, which are about to be released.
+    static func problem(socks: Int?, http: Int?, own: Set<Int> = []) -> String? {
+        guard let socks, let http, [socks, http].allSatisfy((1024...65535).contains) else {
+            return "Ports must be numbers from 1024 to 65535." // below 1024 needs root
+        }
+        guard socks != http else { return "SOCKS5 and HTTP need different ports." }
+        return [socks, http].first { !own.contains($0) && !isFree($0) }
+            .map { "Another app is using port \(String($0)). Choose a different one." }
+    }
+
+    /// Tries the same bind the core will do.
+    static func isFree(_ port: Int) -> Bool {
+        let fd = socket(AF_INET, SOCK_STREAM, 0)
+        guard fd >= 0 else { return true } // cannot tell; the core reports a real failure
+        defer { close(fd) }
+        var yes: Int32 = 1
+        setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &yes, socklen_t(MemoryLayout<Int32>.size))
+        var address = sockaddr_in()
+        address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        address.sin_family = sa_family_t(AF_INET)
+        address.sin_port = in_port_t(port).bigEndian
+        address.sin_addr.s_addr = inet_addr("127.0.0.1")
+        return withUnsafePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) == 0
+            }
+        }
+    }
+}
+
 // MARK: - Connection phase
 
 nonisolated enum Phase: Equatable, Sendable {

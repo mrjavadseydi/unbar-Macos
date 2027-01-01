@@ -94,6 +94,7 @@ struct HomeView: View {
                 ProxyAddress("SOCKS5", port: model.applied?.socksPort ?? model.config.socksPort)
                 ProxyAddress("HTTP", port: model.applied?.httpPort ?? model.config.httpPort)
                 Spacer()
+                PortsButton()
             }
         }
     }
@@ -131,6 +132,50 @@ private struct ProxyAddress: View {
                 copied = false
             }
         }
+    }
+}
+
+struct PortsButton: View {
+    @Environment(AppModel.self) private var model
+    @State private var editing = false
+    @State private var socks = ""
+    @State private var http = ""
+    @State private var problem: String?
+
+    var body: some View {
+        Button("Change Ports…") {
+            (socks, http, problem) = (String(model.config.socksPort), String(model.config.httpPort), nil)
+            editing = true
+        }
+        .popover(isPresented: $editing) {
+            VStack(alignment: .leading, spacing: 14) {
+                Grid(alignment: .leading, verticalSpacing: 8) {
+                    field("SOCKS5 port", $socks)
+                    field("HTTP port", $http)
+                }
+                Text(problem ?? "Apps you pointed at the old ports need the new ones too.")
+                    .foregroundStyle(problem == nil ? .secondary : .primary).fixedSize(horizontal: false, vertical: true)
+                HStack {
+                    Button("Use Defaults") { (socks, http) = (String(Config().socksPort), String(Config().httpPort)) }
+                    Spacer()
+                    Button(model.isOn ? "Save and Reconnect" : "Save", action: save)
+                        .buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
+                }
+            }
+            .padding(18).frame(width: 330)
+        }
+    }
+
+    private func field(_ label: String, _ text: Binding<String>) -> some View {
+        GridRow {
+            Text(label)
+            TextField(label, text: text).labelsHidden().textFieldStyle(.roundedBorder).monospacedDigit().frame(width: 90)
+        }
+    }
+
+    private func save() {
+        problem = model.setPorts(socks: Int(socks.trimmingCharacters(in: .whitespaces)), http: Int(http.trimmingCharacters(in: .whitespaces)))
+        editing = problem != nil
     }
 }
 

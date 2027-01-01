@@ -76,6 +76,27 @@ final class LogicTests: XCTestCase {
         XCTAssertThrowsError(try Config.load(Data("[]".utf8)))
     }
 
+    func testPortChecks() throws {
+        // Hold a real listening port, as another app would.
+        let fd = socket(AF_INET, SOCK_STREAM, 0)
+        defer { close(fd) }
+        var a = sockaddr_in(), size = socklen_t(MemoryLayout<sockaddr_in>.size)
+        (a.sin_family, a.sin_addr.s_addr) = (sa_family_t(AF_INET), inet_addr("127.0.0.1"))
+        withUnsafeMutablePointer(to: &a) { p in
+            p.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                XCTAssertEqual(Darwin.bind(fd, $0, size), 0)
+                XCTAssertEqual(listen(fd, 1), 0)
+                XCTAssertEqual(getsockname(fd, $0, &size), 0)
+            }
+        }
+        let taken = Int(in_port_t(bigEndian: a.sin_port)), free = try XCTUnwrap((20_000...20_100).first { $0 != taken && LocalPort.isFree($0) })
+        XCTAssertNil(LocalPort.problem(socks: free, http: taken, own: [taken]))
+        XCTAssertEqual(LocalPort.problem(socks: free, http: taken)?.contains(String(taken)), true)
+        for (socks, http) in [(nil, free), (80, free), (70_000, free), (free, free)] {
+            XCTAssertNotNil(LocalPort.problem(socks: socks, http: http))
+        }
+    }
+
     func testPhaseThresholds() {
         XCTAssertEqual(Phase.next(from: .connecting, authenticated: false, silentMs: 29_999), .connecting)
         XCTAssertEqual(Phase.next(from: .connecting, authenticated: false, silentMs: 30_000), .blocked)
