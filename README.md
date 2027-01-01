@@ -4,8 +4,10 @@ A native Mac client for [Unbar](https://github.com/viahamed/unbar), which carrie
 your traffic to your own [Unbar server](https://github.com/viahamed/unbar-server)
 inside ordinary DNS queries.
 
-This is an independent client built on the Unbar core. It is not an official
-Break The Barriers release.
+> **For educational purposes only.** All credit for Unbar goes to the
+> [Unbar project](https://github.com/viahamed/unbar) and its authors. This is an
+> independent Mac client built on their work, not an official release. See
+> [Credits](#credits).
 
 ## Build and run
 
@@ -20,6 +22,10 @@ make test    # Swift, core and tunnel tests, in parallel
 
 `make app` signs the app for your own Mac only. To give it to other people you
 need an Apple Developer ID and notarization, or macOS will block it.
+
+GitHub Actions runs the same tests and build on every push to `main` and every
+pull request. Each run has the app attached as `Unbar-macos.zip`. It is not
+notarized, so after unzipping it run `xattr -dr com.apple.quarantine Unbar.app`.
 
 ## Use it
 
@@ -57,6 +63,18 @@ Unbar.app (SwiftUI) ── HTTP on 127.0.0.1 + one-time token ── unbar-core 
 The token goes to the helper over stdin, never on the command line. The helper
 exits when that pipe closes, so it cannot outlive the app. Servers and settings
 are in `~/Library/Application Support/Unbar/config.json`, readable only by you.
+
+## Credits
+
+The protocol, the core and the brand mark are the work of the Unbar project:
+
+- [viahamed/unbar](https://github.com/viahamed/unbar): the original app and the brand mark
+- [viahamed/Unbar-dashboard](https://github.com/viahamed/Unbar-dashboard): the Go core used here
+- [viahamed/unbar-windows](https://github.com/viahamed/unbar-windows): the helper entry point this one is adapted from
+- [viahamed/unbar-server](https://github.com/viahamed/unbar-server): the server
+
+The DNS tunnel is [Soar](https://github.com/getlantern/soar) by Lantern, as modified
+by Unbar. Versions and licences are in [third_party/NOTICES.md](third_party/NOTICES.md).
 
 ## Licence
 
